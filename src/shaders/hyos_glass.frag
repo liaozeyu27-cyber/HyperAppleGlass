@@ -495,4 +495,6 @@ void main() {
     // Composite black over the finished surface, keeping the backdrop-relative form.
     completed = vec4(completed.rgb * (1.0 - darkEdge), 1.0 - (1.0 - completed.a) * (1.0 - darkEdge));
     fragColor = encodeRelative(completed * coverage, original) * opacity;
+    // DIAGNOSTIC: tint every replaced surface red.
+    fragColor = mix(fragColor, vec4(1.0, 0.0, 0.0, 1.0) * coverage * opacity, .6);
 }
