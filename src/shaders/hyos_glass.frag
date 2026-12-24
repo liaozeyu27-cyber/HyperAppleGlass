@@ -408,6 +408,7 @@ void main() {
     float outlineBand = clipAllowance * length(localPixel) + .5 * (localPixel.x + localPixel.y) + 1.5;
     float coverage = 1.0;
     float key = 0.0;
+    float darkEdge = 0.0;
     vec3 lightField = surfaceField;
     if (surfaceField.x > -density - outlineBand) {
         if (surfaceField.x >= outlineBand) {
@@ -431,6 +432,9 @@ void main() {
         float keyLight = strip * nativeHighlightAngular(normal.x, keyThreshold);
         float fillLight = strip * nativeHighlightAngular(-normal.x, keyThreshold);
         key = nativeHighlightBias(keyLight, .5) + nativeHighlightBias(fillLight, .5);
+        // Thin dark outline on the left and right sides.
+        float line = 1.0 - pixelCoverage(distance + .8 * density, footprint) / coverage;
+        darkEdge = .45 * clamp(line, 0.0, 1.0) * smoothstep(.25, .9, abs(normal.x));
         // Extend the smoothed normal into the direct highlight, then return to
         // the material's original field for the deeper optical shading.
         float edgeMix = 1.0 - smoothstep(.5 * density, density + outlineBand, -distance);
@@ -488,5 +492,7 @@ void main() {
         completed = nativeApplyPressGlow(completed, 0.0, .75, dark ? 4.0 : 1.6666666667);
     }
     completed = finishGlass(completed, backdrop);
+    // Composite black over the finished surface, keeping the backdrop-relative form.
+    completed = vec4(completed.rgb * (1.0 - darkEdge), 1.0 - (1.0 - completed.a) * (1.0 - darkEdge));
     fragColor = encodeRelative(completed * coverage, original) * opacity;
 }
